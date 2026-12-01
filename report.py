@@ -86,7 +86,9 @@ def collect(con):
     q = {}
     for src, st, c in con.execute("SELECT source,status,COUNT(*) FROM queries GROUP BY source,status"):
         q.setdefault(src, {})[st] = c
-    runs = [dict(x) for x in con.execute("SELECT id,started,finished,mode,stats FROM runs ORDER BY id DESC LIMIT 8")]
+    # the run that is building this report is not finished yet: leave it out
+    runs = [dict(x) for x in con.execute(
+        "SELECT id,started,finished,mode,stats FROM runs WHERE finished IS NOT NULL ORDER BY id DESC LIMIT 8")]
     run_view = []
     for x in runs:
         try:
