@@ -39,7 +39,7 @@ def seed_queries(con):
             q = tpl.format(kw=kw)
             db.enqueue(con, f"dork|{q}|p1", "dork", {"q": q}, page=1, seq=seq)
     for tpl in config.DORK_BD_TEMPLATES:
-        for kw in config.DORK_KW:
+        for kw in config.DORK_BD_KW:
             seq += 1
             q = tpl.format(kw=kw)
             db.enqueue(con, f"dorkbd|{q}|p1", "dork_bd", {"q": q}, page=1, seq=seq)
@@ -62,7 +62,10 @@ def bd_search(key, zone, q, page):
                       json={"zone": zone, "url": url, "format": "raw"}, timeout=90)
     if r.status_code != 200:
         raise RuntimeError(f"bd http {r.status_code}")
-    data = r.json()
+    try:
+        data = r.json()
+    except ValueError:  # empty / non-JSON page = Google had no results for this query
+        return []
     return [{"link": o.get("link"), "title": o.get("title"), "snippet": o.get("description")}
             for o in (data.get("organic") or [])]
 

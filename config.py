@@ -31,6 +31,7 @@ REGIONS_EN = [None, "US", "GB", "IN", "CA", "AU"]
 # ---- Dorks (Telegram channels found through search results only) ------------
 DORK_KW = BASE_AR + ["برج " + s for s in SIGNS_AR] + \
           BASE_EN + ["natal chart reading"] + SIGNS_EN
+DORK_BD_KW = BASE_EN + ["natal chart reading"] + SIGNS_EN + BASE_AR + ["برج " + s for s in SIGNS_AR]  # english first (verified working)
 DORK_BD_TEMPLATES = ['"t.me/s" {kw} channel', '"t.me/s" "{kw}"']
 DORK_TEMPLATES = [
     'site:t.me "{kw}"',
