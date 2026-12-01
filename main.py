@@ -36,20 +36,30 @@ def smoke(con, yt, env):
         ok["youtube"] = f"ok ({len(ids)} channels)" if ids else "FAIL (0 results)"
     except Exception as e:
         ok["youtube"] = f"FAIL ({type(e).__name__} {str(e)[:50]})"
-    # Bright Data: does the site: operator work?
+    # Bright Data: does the site: operator work? try several query forms, print only counts/hosts
     q = 'site:t.me "astrology"'
     if env["bd_key"] and env["bd_zone"]:
-        try:
-            res = dorks.bd_search(env["bd_key"], env["bd_zone"], q, 1)
-            day = youtube.pt_day()
-            db.add_used(con, f"bd:{day}")
-            db.add_used(con, f"bd:{day[:7]}")
-            n = dorks.count_tme(res)
-            db.set_state(con, "bd_site_ok", "1" if n > 0 else "0")
-            ok["brightdata"] = f"ok ({len(res)} results, {n} t.me)" if n else \
-                f"site: NOT honoured ({len(res)} results, 0 t.me) -> Serper will be used"
-        except Exception as e:
-            ok["brightdata"] = f"FAIL ({type(e).__name__} {str(e)[:50]})"
+        variants = [q, 'site:t.me astrology', 'inurl:t.me/s astrology', '"t.me/s" astrology channel']
+        best, report = 0, []
+        for v in variants:
+            try:
+                res = dorks.bd_search(env["bd_key"], env["bd_zone"], v, 1)
+                day = youtube.pt_day()
+                db.add_used(con, f"bd:{day}")
+                db.add_used(con, f"bd:{day[:7]}")
+                n = dorks.count_tme(res)
+                hosts = sorted({(r.get("link") or "").split("/")[2] for r in res if (r.get("link") or "").count("/") >= 2})
+                report.append(f"[{v}] results={len(res)} t.me={n} hosts={','.join(hosts)[:150]}")
+                if n > best:
+                    best = n
+                    if v != q:
+                        db.set_state(con, "bd_query_form", v)
+            except Exception as e:
+                report.append(f"[{v}] FAIL {type(e).__name__} {str(e)[:50]}")
+        for line in report:
+            print("SMOKE bd-variant", line)
+        db.set_state(con, "bd_site_ok", "1" if best > 0 else "0")
+        ok["brightdata"] = f"ok (best variant t.me={best})" if best else "site:/variants NOT honoured -> Serper will be used"
     else:
         ok["brightdata"] = "FAIL (secret/zone missing)"
     # Serper
