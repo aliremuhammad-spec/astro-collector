@@ -55,7 +55,7 @@ def smoke(con, yt, env):
                 report.append(f"[{v}] FAIL {type(e).__name__} {str(e)[:50]}")
         for line in report:
             print("SMOKE bd-variant", line)
-                ok["brightdata"] = f"ok (best variant t.me={best})" if best else "site:/variants NOT honoured -> Serper will be used"
+        ok["brightdata"] = f"ok (best variant t.me={best})" if best else "site:/variants NOT honoured -> Serper will be used"
     else:
         ok["brightdata"] = "FAIL (secret/zone missing)"
     # Serper
