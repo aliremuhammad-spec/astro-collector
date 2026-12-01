@@ -50,16 +50,12 @@ def smoke(con, yt, env):
                 n = dorks.count_tme(res)
                 hosts = sorted({(r.get("link") or "").split("/")[2] for r in res if (r.get("link") or "").count("/") >= 2})
                 report.append(f"[{v}] results={len(res)} t.me={n} hosts={','.join(hosts)[:150]}")
-                if n > best:
-                    best = n
-                    if v != q:
-                        db.set_state(con, "bd_query_form", v)
+                best = max(best, n)
             except Exception as e:
                 report.append(f"[{v}] FAIL {type(e).__name__} {str(e)[:50]}")
         for line in report:
             print("SMOKE bd-variant", line)
-        db.set_state(con, "bd_site_ok", "1" if best > 0 else "0")
-        ok["brightdata"] = f"ok (best variant t.me={best})" if best else "site:/variants NOT honoured -> Serper will be used"
+                ok["brightdata"] = f"ok (best variant t.me={best})" if best else "site:/variants NOT honoured -> Serper will be used"
     else:
         ok["brightdata"] = "FAIL (secret/zone missing)"
     # Serper

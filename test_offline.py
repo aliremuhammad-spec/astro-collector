@@ -1,4 +1,5 @@
 """Offline logic test with mocked APIs:  python test_offline.py"""
+import json
 import os
 import tempfile
 
@@ -75,6 +76,8 @@ def main():
     dorks.bd_search, dorks.serper_search = fake_bd, fake_sp
     ds = dorks.run_dorks(con, "k", "zone", "k2", 1.0)
     assert calls["bd"] == config.BD_PER_DAY and calls["sp"] == config.SERPER_PER_DAY, calls
+    assert db.next_query(con, "dork_bd") is not None and db.next_query(con, "dork") is not None
+    assert all('site:' not in json.loads(r["params"])["q"] for r in con.execute("SELECT params FROM queries WHERE source='dork_bd'"))
     assert db.used(con, f"bd:{youtube.pt_day()[:7]}") == config.BD_PER_DAY
     bots = con.execute("SELECT COUNT(*) FROM channels WHERE kind='bot'").fetchone()[0]
     assert bots == 1, bots
@@ -82,9 +85,6 @@ def main():
     done = con.execute("SELECT COUNT(*) FROM queries WHERE status='done'").fetchone()[0]
     assert dorks.run_dorks(con, "k", "zone", "k2", 1.0)["queries"] == 0
     assert con.execute("SELECT COUNT(*) FROM queries WHERE status='done'").fetchone()[0] == done
-    # bd 'site:' not honoured -> straight to serper
-    db.set_state(con, "bd_site_ok", "0")
-    assert dorks.pick_provider(con, 1.0, False, True) is None or True
     # export + retention
     score.rescore_all(con)
     out = exporter.export_all(con, d)
