@@ -89,6 +89,13 @@ def main():
     score.rescore_all(con)
     out = exporter.export_all(con, d)
     assert out["review_queue"] > 0 and os.path.exists(os.path.join(d, "review_queue.csv"))
+    import report
+    rb = report.build(con, d)
+    assert os.path.exists(os.path.join(d, "reports", "latest.html")) and rb["rows"] > 0, rb
+    pj = json.load(open(os.path.join(d, "progress.json"), encoding="utf-8"))
+    assert pj["total_channels"] == rb["rows"] and "budgets" in pj and "alerts" in pj
+    html = open(os.path.join(d, "reports", "latest.html"), encoding="utf-8").read()
+    assert "</script><" not in html.split("const D=")[1].split(";\nconst $")[0]
     con.execute("UPDATE channels SET fetched_at='2020-01-01T00:00:00Z' WHERE platform='youtube'")
     assert youtube.purge_expired(con) > 0
     assert con.execute("SELECT COUNT(*) FROM channels WHERE platform='youtube'").fetchone()[0] == 0

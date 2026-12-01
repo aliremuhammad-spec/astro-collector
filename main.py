@@ -11,6 +11,7 @@ import traceback
 import db
 import dorks
 import exporter
+import report
 import score
 import youtube
 
@@ -104,6 +105,7 @@ def main():
             stage("purge", stats, lambda: {"purged": youtube.purge_expired(con)})
         stage("score", stats, lambda: {"rows": score.rescore_all(con)})
         stage("export", stats, lambda: exporter.export_all(con, data_dir))
+        stage("report", stats, lambda: report.build(con, data_dir))
         stats["summary"] = exporter.summary(con)
         print("[summary]", stats["summary"])
         failed = any(isinstance(v, dict) and "error" in v for v in stats.values())
